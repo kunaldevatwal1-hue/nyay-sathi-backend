@@ -1,0 +1,1 @@
+CREATE TABLE clients(id SERIAL PRIMARY KEY, lawyer_id INT NOT NULL REFERENCES lawyers(id), name TEXT NOT NULL, phone TEXT, village TEXT, address TEXT, created_at TIMESTAMPTZ DEFAULT now(), UNIQUE(id,lawyer_id));

@@ -1,0 +1,1 @@
+CREATE TABLE hearings(id SERIAL PRIMARY KEY, case_id INT NOT NULL REFERENCES cases(id) ON DELETE CASCADE, business_date DATE, hearing_date DATE, judge_name TEXT, purpose TEXT, source TEXT DEFAULT 'manual');
