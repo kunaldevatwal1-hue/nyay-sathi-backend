@@ -2,41 +2,49 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: nyay_sathi_dev
+      POSTGRES_DB: nyay_sathi
       POSTGRES_USER: nyay
       POSTGRES_PASSWORD: nyay
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nyay -d nyay_sathi_dev"]
+      test: ["CMD-SHELL", "pg_isready -U nyay -d nyay_sathi"]
       interval: 10s
       timeout: 5s
       retries: 10
-
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql://nyay:nyay@postgres:5432/nyay_sathi_dev
+      DATABASE_URL: postgresql://nyay:nyay@postgres:5432/nyay_sathi
       JWT_SECRET: replace_with_a_long_random_development_secret_at_least_32_characters
+      JWT_ISSUER: nyay-sathi
+      JWT_AUDIENCE: nyay-sathi-api
       NODE_ENV: production
       PORT: 3000
+      HOST: 0.0.0.0
+      TRUST_PROXY: 1
+      CORS_ORIGIN: http://localhost
     depends_on:
       postgres:
         condition: service_healthy
-    ports:
-      - "3000:3000"
     volumes:
       - backend_uploads:/app/uploads
-
   frontend:
     build: ./frontend
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
     depends_on:
       - backend
-    ports:
-      - "5173:80"
-
+      - frontend
 volumes:
   postgres_data:
   backend_uploads:
+  caddy_data:
+  caddy_config:

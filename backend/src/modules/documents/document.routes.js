@@ -1,8 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import path from 'node:path';
-import { createReadStream } from 'node:fs';
-import { readFile, unlink } from 'node:fs/promises';
+import { unlink } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
@@ -88,7 +87,7 @@ function chunkText(text, size=1500) {
   return chunks;
 }
 
-async function extractText(buffer,mimeType,originalPath) {
+async function extractText(buffer,mimeType,_originalPath) {
   if (mimeType==='application/pdf') return (await pdfParse(buffer)).text;
   if (mimeType==='application/vnd.openxmlformats-officedocument.wordprocessingml.document') return (await mammoth.extractRawText({buffer})).value;
   if (mimeType==='text/plain') return buffer.toString('utf8');
@@ -265,7 +264,6 @@ router.patch('/drafts/:id',async(req,res)=>{
   if (!keys.length) return res.status(400).json({message:'No editable fields supplied'});
   const set=keys.map((k,i)=>`${k}=$${i+2}`).join(',');
   const values={...d.field_values,...(req.body.field_values??{})};
-  const template=await pool.query('SELECT id FROM document_templates WHERE id=$1',[d.template_id]);
   const required=(await pool.query('SELECT * FROM template_fields WHERE template_id=$1 AND required=true',[d.template_id])).rows;
   const missing=required.filter(f=>values[f.field_key]==null||String(values[f.field_key]).trim()==='');
   const r=await pool.query(
@@ -304,7 +302,7 @@ router.post('/drafts/:id/generate',async(req,res)=>{
   const required=(await pool.query('SELECT * FROM template_fields WHERE template_id=$1 AND required=true',[d.template_id])).rows;
   const missing=required.filter(f=>d.field_values[f.field_key]==null||String(d.field_values[f.field_key]).trim()==='');
   if (missing.length) return res.status(400).json({message:'Required information is missing',missing_fields:missing});
-  const {html,layout}=await prepareDraft(req,d);
+  const { html } = await prepareDraft(req,d);
   await pool.query(`UPDATE generated_documents SET rendered_html=$1,state='REVIEW_REQUIRED',updated_at=now() WHERE id=$2`,[html,d.id]);
   res.json({id:d.id,state:'REVIEW_REQUIRED',html});
 });

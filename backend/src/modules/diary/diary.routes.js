@@ -22,6 +22,7 @@ router.get('/', async (req, res) => {
           next_hearing_date
         FROM cases
         WHERE lawyer_id = $1
+          AND deleted_at IS NULL
           AND next_hearing_date = $2
           AND case_status NOT IN ('DISPOSED', 'Disposed')`,
         [req.lawyerId, date]

@@ -27,7 +27,7 @@ This repository is **not yet production complete**. The sections below describe 
 | LangGraph workflow engine | Not implemented |
 | Notifications/reminders | Not implemented |
 | Daily court briefing | Not implemented |
-| Complete production frontend | Not implemented |
+| Complete production frontend | Implemented core bilingual PWA screens |
 
 ## macOS Apple Silicon setup
 

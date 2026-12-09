@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { readFile, unlink } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
@@ -69,7 +69,7 @@ router.post('/', upload.single('file'), async (req, res, next) => {
       try {
         if (req.file.mimetype === 'application/pdf') content = (await pdfParse(req.file.buffer)).text;
         if (req.file.mimetype.includes('wordprocessingml')) content = (await mammoth.extractRawText({ buffer: req.file.buffer })).value;
-      } catch (e) {
+      } catch {
         content = body.content ?? '';
       }
     }
@@ -147,7 +147,9 @@ router.post('/:id/extract-fields', async (req, res) => {
       const buffer = await readFile(template.original_file_path);
       if (template.original_file_name?.toLower?.().endsWith('.pdf')) content = (await pdfParse(buffer)).text;
       if (template.original_file_name?.toLower?.().endsWith('.docx')) content = (await mammoth.extractRawText({buffer})).value;
-    } catch {}
+    } catch {
+      // Keep the template usable if extraction of an existing file fails.
+    }
   }
   const placeholders = extractPlaceholders(content);
   for (const key of placeholders) await pool.query(

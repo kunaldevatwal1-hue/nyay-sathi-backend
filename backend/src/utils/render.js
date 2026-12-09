@@ -1,5 +1,5 @@
 import puppeteer from 'puppeteer';
-import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, Header, Footer, AlignmentType, PageBreak } from 'docx';
+import { Document, Packer, Paragraph, TextRun, Header, Footer } from 'docx';
 import { ensureDirectory } from './files.js';
 import path from 'node:path';
 

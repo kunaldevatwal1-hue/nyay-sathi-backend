@@ -2,27 +2,42 @@
   "name": "nyay-sathi-backend",
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "migrate": "node database/migrate.js",
     "mcp": "node src/mcp/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "lint": "eslint src test",
+    "format": "prettier --write \"src/**/*.js\" \"test/**/*.js\""
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "bcryptjs": "^3.0.0",
+    "cors": "^2.8.6",
     "docx": "^9.16.2",
     "dotenv": "^16.4.0",
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.0",
     "handlebars": "^4.7.10",
+    "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.2",
     "mammoth": "^1.13.1",
     "multer": "^2.5.0",
     "pdf-parse": "^2.4.5",
     "pg": "^8.13.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
     "puppeteer": "^26.0.0",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
   }
 }

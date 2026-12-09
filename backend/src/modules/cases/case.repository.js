@@ -90,23 +90,47 @@ export async function importCase(owner, d) {
       WHERE case_id = $1 AND source = 'ecourts'`,
       [c.id]
     );
-    for (const h of d.historyOfCaseHearings ?? [])
+    const hearings = (d.historyOfCaseHearings ?? []).slice(0, 500);
+    if (hearings.length) {
       await db.query(
         `INSERT INTO hearings (case_id, business_date, hearing_date, judge_name, purpose, source)
-        VALUES ($1, $2, $3, $4, $5, 'ecourts')`,
-        [c.id, h.businessOnDate, h.hearingDate, h.judge, h.purposeOfListing]
+         SELECT $1, business_date, hearing_date, judge_name, purpose, 'ecourts'
+         FROM UNNEST($2::date[], $3::date[], $4::text[], $5::text[])
+           AS h(business_date, hearing_date, judge_name, purpose)`,
+        [
+          c.id,
+          hearings.map(h => h.businessOnDate || null),
+          hearings.map(h => h.hearingDate || null),
+          hearings.map(h => String(h.judge || '').slice(0, 200)),
+          hearings.map(h => String(h.purposeOfListing || '').slice(0, 500)),
+        ]
       );
+    }
     await db.query(
       `DELETE FROM court_orders
       WHERE case_id = $1 AND source = 'ecourts'`,
       [c.id]
     );
-    for (const o of [...(d.judgmentOrders ?? []), ...(d.interimOrders ?? [])])
+    const orders = [...(d.judgmentOrders ?? []), ...(d.interimOrders ?? [])].slice(0, 500);
+    if (orders.length) {
       await db.query(
         `INSERT INTO court_orders (case_id, order_date, order_type, order_url, source)
-        VALUES ($1, $2, $3, $4, 'ecourts')`,
-        [c.id, o.orderDate, o.orderType, o.orderUrl]
+         SELECT $1, order_date, order_type,
+                CASE WHEN order_url LIKE 'https://%' THEN order_url ELSE NULL END,
+                'ecourts'
+         FROM UNNEST($2::date[], $3::text[], $4::text[])
+           AS o(order_date, order_type, order_url)`,
+        [
+          c.id,
+          orders.map(o => o.orderDate || null),
+          orders.map(o => String(o.orderType || '').slice(0, 100)),
+          orders.map(o => {
+            const url = typeof o.orderUrl === 'string' ? o.orderUrl : '';
+            return url.startsWith('https://') ? url.slice(0, 2048) : null;
+          }),
+        ]
       );
+    }
     await db.query('COMMIT');
     return c;
   } catch (e) {
