@@ -1,0 +1,1564 @@
+{
+  "info": {
+    "_postman_id": "5edbe1d8-22ec-4dce-b7f2-d8db3fe0cd41",
+    "name": "Nyay Sathi - Legal Document Generation",
+    "description": "Synthetic-data runner collection for implemented legal document generation APIs. No eCourts endpoints are included.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.environment.get('baseUrl')) throw new Error('Set baseUrl in the Nyay Sathi Development environment');"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Health and synthetic setup",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Health returns 200',()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json(); pm.expect(b.database).to.eql('ok');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register Lawyer A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Synthetic QA Lawyer A\",\n  \"email\": \"{{lawyerAEmail}}\",\n  \"password\": \"{{qaPassword}}\",\n  \"bar_number\": \"SYNTH-BAR-A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const run=String(Date.now()); pm.environment.set('runId',run); pm.environment.set('lawyerAEmail','qa-'+run+'-a@example.test'); pm.environment.set('lawyerBEmail','qa-'+run+'-b@example.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Registration returns 201',()=>pm.response.to.have.status(201));",
+                  "const b=pm.response.json(); pm.expect(b).not.to.have.property('password_hash'); pm.environment.set('lawyerAId',String(b.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Lawyer A - extract JWT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{lawyerAEmail}}\",\n  \"password\": \"{{qaPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login returns 200',()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json(); pm.expect(b.token).to.be.a('string').and.not.empty; pm.environment.set('token',b.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register Lawyer B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Synthetic QA Lawyer B\",\n  \"email\": \"{{lawyerBEmail}}\",\n  \"password\": \"{{qaPassword}}\",\n  \"bar_number\": \"SYNTH-BAR-B\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lawyer B registration returns 201',()=>pm.response.to.have.status(201));",
+                  "pm.environment.set('lawyerBId',String(pm.response.json().id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Lawyer B - extract JWT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{lawyerBEmail}}\",\n  \"password\": \"{{qaPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lawyer B login returns 200',()=>pm.response.to.have.status(200));",
+                  "pm.environment.set('tokenB',pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create synthetic client",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Synthetic QA Applicant\",\n  \"phone\": \"9999999999\",\n  \"village\": \"Synthetic Village\",\n  \"address\": \"12 Synthetic Road, Test District\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Client returns 201',()=>pm.response.to.have.status(201));",
+                  "const b=pm.response.json(); pm.environment.set('clientId',String(b.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create synthetic case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cases",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": {{clientId}},\n  \"cnr_number\": \"SYNTH0000000001\",\n  \"case_number\": \"QA/001/2026\",\n  \"case_type\": \"Criminal\",\n  \"court_name\": \"Synthetic District Court\",\n  \"party_name\": \"Synthetic Applicant v Synthetic Respondent\",\n  \"case_status\": \"PENDING\",\n  \"case_stage\": \"Pre-trial\",\n  \"next_hearing_date\": \"2026-12-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Case returns 201',()=>pm.response.to.have.status(201));",
+                  "const b=pm.response.json(); pm.environment.set('caseId',String(b.id));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Template management",
+      "item": [
+        {
+          "name": "List templates and select Bail starter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/templates?language=hi&search=bail"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Template list returns 200',()=>pm.response.to.have.status(200));",
+                  "const rows=pm.response.json(); pm.expect(rows).to.be.an('array'); const bail=rows.find(t=>String(t.name).toLowerCase().includes('bail')); if(bail)pm.environment.set('starterTemplateId',String(bail.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create manual template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/templates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Synthetic Affidavit QA\",\n  \"description\": \"Synthetic manual template for collection testing\",\n  \"category\": \"Affidavit\",\n  \"applicable_case_types\": [\n    \"Criminal\"\n  ],\n  \"applicable_hearing_stages\": [\n    \"Pre-trial\"\n  ],\n  \"court_name\": \"Synthetic District Court\",\n  \"jurisdiction\": \"Synthetic Jurisdiction\",\n  \"language\": \"en\",\n  \"content\": \"<h1>Synthetic Affidavit</h1><p>Deponent: {{client_name}}</p><p>Address: {{client_address}}</p><p>Case: {{case_number}}</p><p>Lawyer: {{lawyer_name}}</p><p>Statement: {{affidavit_text}}</p>\",\n  \"page_size\": \"A4\",\n  \"orientation\": \"portrait\",\n  \"margins\": {\n    \"top\": 20,\n    \"right\": 20,\n    \"bottom\": 20,\n    \"left\": 20\n  },\n  \"font_family\": \"Noto Sans Devanagari\",\n  \"font_size\": 12,\n  \"line_spacing\": 1.5,\n  \"first_page_layout\": {\n    \"mode\": \"full\"\n  },\n  \"header_footer\": {},\n  \"signature_sections\": [\n    {\n      \"label\": \"Deponent signature\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Template returns 201',()=>pm.response.to.have.status(201));",
+                  "const b=pm.response.json(); pm.expect(b.extracted_placeholders).to.be.an('array'); pm.environment.set('templateId',String(b.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload template file (multipart)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/templates",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "data",
+                  "value": "{\"name\":\"Synthetic Uploaded Template {{runId}}\",\"description\":\"Multipart upload test\",\"category\":\"Document submission\",\"language\":\"en\",\"content\":\"<h1>Fallback content</h1><p>{{client_name}}</p><p>{{case_number}}</p>\",\"page_size\":\"A4\",\"orientation\":\"portrait\",\"margins\":{\"top\":20,\"right\":20,\"bottom\":20,\"left\":20},\"first_page_layout\":{\"mode\":\"full\"}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "{{templateFilePath}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Multipart result is 201 or 400',()=>pm.expect([201,400]).to.include(pm.response.code));",
+                  "if(pm.response.code===201) pm.environment.set('uploadedTemplateId',String(pm.response.json().id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get template details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/templates/{{templateId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Template details return 200',()=>pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json()).to.have.property('fields').that.is.an('array');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Extract template placeholders",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/templates/{{templateId}}/extract-fields"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Extraction returns 200',()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json(); pm.expect(b.placeholders).to.be.an('array'); pm.expect(b.fields).to.be.an('array');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patch template",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/templates/{{templateId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated synthetic template description\",\n  \"font_size\": 13,\n  \"line_spacing\": 1.4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Template patch returns 200',()=>pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().font_size).to.eql(13);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/templates/{{templateId}}/approve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Template approval returns 200',()=>pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().approval_status).to.eql('APPROVED');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative - missing template name",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/templates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Missing name\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 400\",()=>pm.response.to.have.status(400));",
+                  "pm.expect(pm.response.json().message).to.eql('Template name is required');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative - starter template edit forbidden",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/templates/{{starterTemplateId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Not allowed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 403\",()=>pm.response.to.have.status(403));",
+                  "pm.expect(pm.response.json().message).to.include('Starter templates');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Case documents and search",
+      "item": [
+        {
+          "name": "Suggested templates",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cases/{{caseId}}/suggested-templates"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Suggested templates return 200',()=>pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json()).to.be.an('array');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload case document (multipart)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cases/{{caseId}}/documents",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "document_type",
+                  "value": "Evidence document",
+                  "type": "text"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "{{supportingDocumentPath}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Document upload returns 201',()=>pm.response.to.have.status(201));",
+                  "const rows=pm.response.json(); pm.expect(rows).to.be.an('array'); pm.environment.set('documentId',String(rows[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List case documents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cases/{{caseId}}/documents"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Document list returns 200',()=>pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json()).to.be.an('array');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search case documents",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cases/{{caseId}}/documents/search",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"q\": \"synthetic evidence\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Search returns 200',()=>pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json()).to.be.an('array');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download case document",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/documents/{{documentId}}/download"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Download request returns 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative - document search missing query",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cases/{{caseId}}/documents/search",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 400\",()=>pm.response.to.have.status(400));",
+                  "pm.expect(pm.response.json().message).to.eql('Search query is required');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative - upload no file",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cases/{{caseId}}/documents",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "document_type",
+                  "value": "Evidence document",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 400\",()=>pm.response.to.have.status(400));",
+                  "pm.expect(pm.response.json().message).to.eql('At least one file is required');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Draft generation and missing fields",
+      "item": [
+        {
+          "name": "Create draft from Bail starter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"case_id\": {{caseId}},\n  \"template_id\": {{starterTemplateId}},\n  \"title\": \"Synthetic Bail Application Draft\",\n  \"field_values\": {\n    \"deponent_name\": \"Synthetic QA Applicant\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Draft returns 201',()=>pm.response.to.have.status(201));",
+                  "const b=pm.response.json(); pm.expect(b).to.have.property('id'); pm.expect(b).to.have.property('missing_fields').that.is.an('array'); pm.environment.set('draftId',String(b.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get draft",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Draft returns 200',()=>pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json()).to.have.property('field_sources').that.is.an('array');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get missing fields",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}/missing-fields"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing fields returns 200',()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json(); pm.expect(b).to.have.property('missing_fields'); pm.expect(b).to.have.property('field_values');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative - generate with missing fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}/generate"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 400\",()=>pm.response.to.have.status(400));",
+                  "pm.expect(pm.response.json().message).to.eql('Required information is missing'); pm.expect(pm.response.json().missing_fields).to.be.an('array');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patch synthetic missing values",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Synthetic Bail Application - Reviewed\",\n  \"field_values\": {\n    \"case_facts\": \"A synthetic fact statement for QA only.\",\n    \"prayer_section\": \"Synthetic prayer text requiring independent lawyer review.\",\n    \"legal_grounds\": \"Synthetic grounds text requiring independent lawyer review.\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Draft patch returns 200',()=>pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json()).to.have.property('missing_fields').that.is.an('array');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preview draft HTML",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}/preview"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Preview returns 200',()=>pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().html).to.be.a('string');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate reviewed draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}/generate"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Generate returns 200',()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json(); pm.expect(b.state).to.eql('REVIEW_REQUIRED'); pm.expect(b.html).to.be.a('string');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative - invalid draft body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"case_id\": \"invalid\",\n  \"template_id\": \"invalid\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 400\",()=>pm.response.to.have.status(400));",
+                  "pm.expect(pm.response.json().message).to.eql('Valid case_id and template_id are required');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative - draft for foreign case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"case_id\": {{caseId}},\n  \"template_id\": {{starterTemplateId}},\n  \"title\": \"Unauthorized synthetic draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 404\",()=>pm.response.to.have.status(404));",
+                  "pm.expect(pm.response.json().message).to.eql('Case not found');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - PDF, DOCX, approval and revisions",
+      "item": [
+        {
+          "name": "Render PDF and DOCX",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}/render"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Render returns 200',()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json(); pm.expect(b.state).to.eql('REVIEW_REQUIRED'); pm.expect(b.pdf_url).to.include('format=pdf'); pm.expect(b.docx_url).to.include('format=docx');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}/download?format=pdf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PDF download returns 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download DOCX",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}/download?format=docx"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DOCX download returns 200',()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}/approve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Approval returns 200',()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json(); pm.expect(b.state).to.eql('APPROVED'); pm.expect(b.revision).to.be.a('number');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List draft revisions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}/versions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Revision list returns 200',()=>pm.response.to.have.status(200));",
+                  "const rows=pm.response.json(); pm.expect(rows).to.be.an('array'); pm.expect(rows.length).to.be.above(0);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative - patch approved draft",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Attempted post-approval edit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 409\",()=>pm.response.to.have.status(409));",
+                  "pm.expect(pm.response.json().message).to.include('Approved documents');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative - approve unauthorized draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}/approve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List generated documents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cases/{{caseId}}/generated-documents"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Generated document history returns 200',()=>pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json()).to.be.an('array');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Ollama AI assistance",
+      "item": [
+        {
+          "name": "AI assistance - available or unavailable",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}/ai-assist",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"task\": \"Summarize only the supplied synthetic facts and flag every legal statement that requires verification.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AI assistance is 200 or 503',()=>pm.expect([200,503]).to.include(pm.response.code));",
+                  "const b=pm.response.json(); if(pm.response.code===200){pm.expect(b).to.be.an('object');}else{pm.expect(b.message).to.eql('AI unavailable; manual workflow remains available');}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative - AI unauthorized draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}/ai-assist",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"task\": \"Synthetic test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Cross-lawyer authorization and validation",
+      "item": [
+        {
+          "name": "Cross-lawyer template access",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/templates/{{templateId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cross-lawyer case documents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cases/{{caseId}}/documents"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cross-lawyer draft access",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/drafts/{{draftId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cross-lawyer document download",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/documents/{{documentId}}/download"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete case document",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/documents/{{documentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete custom template",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/templates/{{templateId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative - missing authorization",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/cases/{{caseId}}/documents"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 401\",()=>pm.response.to.have.status(401));",
+                  "pm.expect(pm.response.json().message).to.eql('Authentication required');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative - invalid template route ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/templates/not-a-number"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Response status is 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -9,6 +9,12 @@ export const fields = [
   'case_status',
   'case_stage',
   'next_hearing_date',
+  'judge_name',
+  'case_category',
+  'facts',
+  'legal_provisions',
+  'case_notes',
+  'archived_at',
 ];
 export default repository('cases', fields);
 import { pool } from '../../config/db.js';
